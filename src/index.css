@@ -1,0 +1,164 @@
+@import "tailwindcss";
+
+:root,
+[data-theme="oranye"] {
+  --theme-accent: #e6760c;
+  --theme-accent-dark: #c96406;
+  --theme-accent-soft: #fff4e8;
+  --theme-accent-light: #f59e0b;
+  --theme-sidebar: #141517;
+  --theme-sidebar-soft: #1d1f23;
+  --theme-sidebar-line: #26292e;
+  --theme-canvas: #f3f4f6;
+  --theme-header-border: #e4e4e7;
+}
+
+[data-theme="hijau"] {
+  --theme-accent: #059669;
+  --theme-accent-dark: #047857;
+  --theme-accent-soft: #e7f6f0;
+  --theme-accent-light: #34d399;
+  --theme-sidebar: #0e241e;
+  --theme-sidebar-soft: #15322a;
+  --theme-sidebar-line: #1f443a;
+  --theme-canvas: #f0f7f4;
+  --theme-header-border: #d5e6df;
+}
+
+[data-theme="biru"] {
+  --theme-accent: #2563eb;
+  --theme-accent-dark: #1d4ed8;
+  --theme-accent-soft: #ebf2ff;
+  --theme-accent-light: #60a5fa;
+  --theme-sidebar: #0f1b30;
+  --theme-sidebar-soft: #162642;
+  --theme-sidebar-line: #223659;
+  --theme-canvas: #f0f4fa;
+  --theme-header-border: #d6e0ee;
+}
+
+[data-theme="merah"] {
+  --theme-accent: #dc2626;
+  --theme-accent-dark: #b91c1c;
+  --theme-accent-soft: #feecec;
+  --theme-accent-light: #f87171;
+  --theme-sidebar: #241316;
+  --theme-sidebar-soft: #311a1e;
+  --theme-sidebar-line: #442429;
+  --theme-canvas: #f8f2f2;
+  --theme-header-border: #e8d9d9;
+}
+
+[data-theme="ungu"] {
+  --theme-accent: #7c3aed;
+  --theme-accent-dark: #6d28d9;
+  --theme-accent-soft: #f1ebfe;
+  --theme-accent-light: #a78bfa;
+  --theme-sidebar: #19122b;
+  --theme-sidebar-soft: #241b3d;
+  --theme-sidebar-line: #342754;
+  --theme-canvas: #f4f1fa;
+  --theme-header-border: #dfd8ee;
+}
+
+[data-theme="emas"] {
+  --theme-accent: #c2820a;
+  --theme-accent-dark: #9f6806;
+  --theme-accent-soft: #fef5e0;
+  --theme-accent-light: #facc15;
+  --theme-sidebar: #1e1a11;
+  --theme-sidebar-soft: #292317;
+  --theme-sidebar-line: #3a3121;
+  --theme-canvas: #f7f5ee;
+  --theme-header-border: #e6dfd0;
+}
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-ember: var(--theme-accent);
+  --color-ember-dark: var(--theme-accent-dark);
+  --color-ember-soft: var(--theme-accent-soft);
+  --color-ember-light: var(--theme-accent-light);
+  --color-charcoal: var(--theme-sidebar);
+  --color-charcoal-soft: var(--theme-sidebar-soft);
+  --color-charcoal-line: var(--theme-sidebar-line);
+  --color-canvas: var(--theme-canvas);
+  --color-header-line: var(--theme-header-border);
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--theme-canvas);
+    color: #141517;
+    transition: background-color 0.2s ease;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(20, 21, 23, 0.18);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(20, 21, 23, 0.3);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* Print layout for Laporan PDF and Nota */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 14mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .print-only {
+    display: block !important;
+  }
+
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+}

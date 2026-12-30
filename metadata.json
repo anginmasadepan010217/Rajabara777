@@ -1,0 +1,6 @@
+{
+  "name": "Raja Bara Factory — POS & Pembukuan",
+  "description": "Aplikasi kasir penjualan (POS), manajemen stok gudang, pembelian pabrik, utang piutang, biaya operasional, laporan PDF, dan backup JSON untuk Raja Bara Factory.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
