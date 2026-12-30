@@ -1,6 +1,7 @@
 import {
   AlertTriangle,
   Copy,
+  Download,
   Flame,
   Lock,
   MessageCircle,
@@ -11,6 +12,7 @@ import {
 import { useEffect, useState } from 'react';
 import { BusinessProfile, Sale } from '../types';
 import { formatDate, formatRupiah } from '../utils/format';
+import { downloadBlob, generateReceiptImageBlob } from '../utils/receiptImage';
 import { DEFAULT_THEME_ID, THEME_PRESETS } from '../utils/themes';
 
 /* ================= PROFILE MODAL ================= */
@@ -268,6 +270,7 @@ export function ReceiptModal({
   onToast,
 }: ReceiptModalProps) {
   const [waPhone, setWaPhone] = useState('');
+  const [sharingImage, setSharingImage] = useState(false);
 
   useEffect(() => {
     setWaPhone('');
@@ -280,6 +283,7 @@ export function ReceiptModal({
   const waHref = cleanedPhone
     ? `https://wa.me/${cleanedPhone}?text=${encodeURIComponent(waText)}`
     : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+  const filename = `nota-${sale.invoiceNo}.png`;
 
   const handleCopyText = async () => {
     try {
@@ -287,6 +291,54 @@ export function ReceiptModal({
       onToast?.('Teks nota disalin ke clipboard.', 'success');
     } catch {
       onToast?.('Tidak dapat menyalin teks nota.', 'error');
+    }
+  };
+
+  const handleDownloadImage = async () => {
+    setSharingImage(true);
+    try {
+      const blob = await generateReceiptImageBlob(sale, profile);
+      downloadBlob(filename, blob);
+      onToast?.(`Gambar nota (${filename}) berhasil diunduh.`, 'success');
+    } catch {
+      onToast?.('Gagal membuat gambar nota.', 'error');
+    } finally {
+      setSharingImage(false);
+    }
+  };
+
+  const handleShareWhatsAppImage = async () => {
+    setSharingImage(true);
+    try {
+      const blob = await generateReceiptImageBlob(sale, profile);
+      const file = new File([blob], filename, { type: 'image/png' });
+
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+
+      if (nav.share && nav.canShare && nav.canShare({ files: [file] })) {
+        await nav.share({
+          files: [file],
+          title: `Nota ${sale.invoiceNo} - ${profile.businessName}`,
+          text: `Nota ${sale.invoiceNo} · Total ${formatRupiah(sale.total)}`,
+        });
+        onToast?.('Gambar nota siap dikirim ke WhatsApp.', 'success');
+      } else {
+        // Fallback for browsers without file sharing (e.g. desktop): download PNG immediately
+        downloadBlob(filename, blob);
+        onToast?.(
+          'Gambar nota diunduh. Silakan lampirkan file PNG tersebut di chat WhatsApp.',
+          'info'
+        );
+      }
+    } catch (err) {
+      // Ignore user cancellation from native share sheet
+      if ((err as Error)?.name !== 'AbortError') {
+        onToast?.('Gagal membagikan gambar nota.', 'error');
+      }
+    } finally {
+      setSharingImage(false);
     }
   };
 
@@ -401,38 +453,59 @@ export function ReceiptModal({
           </p>
         </div>
 
-        {/* WhatsApp Share Box */}
-        <div className="no-print space-y-2 border-t border-zinc-100 bg-zinc-50/70 px-5 py-3">
-          <label className="block text-[11px] font-semibold text-zinc-600">
-            Kirim Nota via WhatsApp (nomor opsional)
-          </label>
+        {/* WhatsApp Share Box (Image + Optional Text) */}
+        <div className="no-print space-y-2.5 border-t border-zinc-100 bg-zinc-50/70 px-5 py-3.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleShareWhatsAppImage()}
+              disabled={sharingImage}
+              className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-3.5 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-700 disabled:opacity-60 whitespace-nowrap"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {sharingImage ? 'Membuat Gambar...' : 'Share Gambar Nota (WA)'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleDownloadImage()}
+              disabled={sharingImage}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3 py-2.5 text-xs font-semibold text-[#141517] hover:bg-zinc-100 disabled:opacity-60 whitespace-nowrap"
+              title="Unduh nota sebagai gambar PNG"
+            >
+              <Download className="h-3.5 w-3.5" />
+              PNG
+            </button>
+          </div>
+
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="tel"
               value={waPhone}
               onChange={(e) => setWaPhone(e.target.value)}
-              placeholder="0812xxxx (kosong = pilih kontak)"
-              className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-[#141517] outline-none focus:border-ember"
+              placeholder="No. WA tujuan (opsional untuk teks)"
+              className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] text-[#141517] outline-none focus:border-ember"
             />
             <a
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 whitespace-nowrap"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100 whitespace-nowrap"
             >
-              <MessageCircle className="h-3.5 w-3.5" />
-              Share WA
+              Kirim Teks WA
             </a>
             <button
               type="button"
               onClick={() => void handleCopyText()}
-              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-[11px] font-semibold text-zinc-700 hover:bg-zinc-100"
               aria-label="Salin teks nota"
               title="Salin teks nota"
             >
               <Copy className="h-3.5 w-3.5" />
             </button>
           </div>
+          <p className="text-[10px] leading-snug text-zinc-500">
+            Di HP, tombol <strong>Share Gambar Nota (WA)</strong> langsung membuka menu bagikan gambar ke WhatsApp. Di komputer, gambar PNG otomatis diunduh untuk dilampirkan.
+          </p>
         </div>
 
         <div className="no-print flex items-center justify-between gap-2 border-t border-zinc-100 px-5 py-3.5">
