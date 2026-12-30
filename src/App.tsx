@@ -219,6 +219,10 @@ export default function App() {
               onRestore={store.restoreData}
               onOpenReset={() => setResetOpen(true)}
               onClearTransactions={() => setClearTxOpen(true)}
+              onLoadSample={() => {
+                store.loadSampleData();
+                pushToast('Data contoh berhasil dimuat ulang.', 'success');
+              }}
               onToast={pushToast}
             />
           )}
@@ -244,19 +248,20 @@ export default function App() {
           store.deleteSale(id);
           pushToast('Nota dihapus & stok barang dikembalikan.', 'info');
         }}
+        onToast={pushToast}
       />
 
       <ConfirmModal
         open={resetOpen}
-        title="Reset Semua Data?"
-        description="Seluruh perubahan Anda akan dihapus dan dikembalikan ke data contoh awal Raja Bara Factory. Pastikan Anda sudah mengunduh backup JSON jika diperlukan."
-        confirmLabel="Ya, Reset Data"
+        title="Hapus Semua Data?"
+        description="Seluruh data barang/stok, nota penjualan, pembelian pabrik, utang/piutang, dan biaya operasional akan dihapus permanen menjadi kosong. Unduh backup JSON terlebih dahulu jika data masih diperlukan."
+        confirmLabel="Ya, Hapus Semua"
         onCancel={() => setResetOpen(false)}
         onConfirm={() => {
           store.resetAllData();
           setResetOpen(false);
           setActivePage('beranda');
-          pushToast('Seluruh data direset ke setelan awal.', 'info');
+          pushToast('Semua data berhasil dihapus.', 'info');
         }}
       />
 

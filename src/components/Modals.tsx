@@ -1,4 +1,13 @@
-import { AlertTriangle, Flame, Lock, Printer, Trash2, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  Copy,
+  Flame,
+  Lock,
+  MessageCircle,
+  Printer,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { BusinessProfile, Sale } from '../types';
 import { formatDate, formatRupiah } from '../utils/format';
@@ -210,6 +219,45 @@ interface ReceiptModalProps {
   profile: BusinessProfile;
   onClose: () => void;
   onDeleteSale: (id: string) => void;
+  onToast?: (message: string, type?: 'success' | 'error' | 'info') => void;
+}
+
+function buildWhatsAppReceiptText(sale: Sale, profile: BusinessProfile): string {
+  const lines = [
+    `*${profile.businessName.toUpperCase()}*`,
+    profile.address ? profile.address : '',
+    profile.phone ? `Telp: ${profile.phone}` : '',
+    `--------------------------------`,
+    `No. Nota : ${sale.invoiceNo}`,
+    `Tanggal  : ${formatDate(sale.date)}`,
+    `Pelanggan: ${sale.customerName}`,
+    `Metode   : ${sale.paymentMethod} (${sale.status})`,
+    `--------------------------------`,
+    ...sale.items.map(
+      (i) =>
+        `• ${i.name}\n  ${i.qty} ${i.unit} x ${formatRupiah(i.price)} = ${formatRupiah(i.qty * i.price)}`
+    ),
+    `--------------------------------`,
+    `Subtotal : ${formatRupiah(sale.subtotal)}`,
+    sale.discount > 0 ? `Diskon   : -${formatRupiah(sale.discount)}` : '',
+    `*TOTAL    : ${formatRupiah(sale.total)}*`,
+    `Dibayar  : ${formatRupiah(sale.paidAmount)}`,
+    sale.status === 'Tempo'
+      ? `Sisa Piutang: ${formatRupiah(Math.max(0, sale.total - sale.paidAmount))}`
+      : `Kembalian: ${formatRupiah(sale.changeAmount)}`,
+    sale.notes ? `Catatan  : ${sale.notes}` : '',
+    `--------------------------------`,
+    profile.receiptNote || 'Terima kasih atas pembelian Anda.',
+  ];
+  return lines.filter(Boolean).join('\n');
+}
+
+function normalizeWaPhone(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('62')) return digits;
+  return digits;
 }
 
 export function ReceiptModal({
@@ -217,11 +265,33 @@ export function ReceiptModal({
   profile,
   onClose,
   onDeleteSale,
+  onToast,
 }: ReceiptModalProps) {
+  const [waPhone, setWaPhone] = useState('');
+
+  useEffect(() => {
+    setWaPhone('');
+  }, [sale?.id]);
+
   if (!sale) return null;
 
+  const waText = buildWhatsAppReceiptText(sale, profile);
+  const cleanedPhone = normalizeWaPhone(waPhone);
+  const waHref = cleanedPhone
+    ? `https://wa.me/${cleanedPhone}?text=${encodeURIComponent(waText)}`
+    : `https://wa.me/?text=${encodeURIComponent(waText)}`;
+
+  const handleCopyText = async () => {
+    try {
+      await navigator.clipboard.writeText(waText);
+      onToast?.('Teks nota disalin ke clipboard.', 'success');
+    } catch {
+      onToast?.('Tidak dapat menyalin teks nota.', 'error');
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[1px]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-black/55 p-4 backdrop-blur-[1px]">
       <div className="w-full max-w-md rounded-2xl border border-zinc-200 bg-white shadow-2xl">
         <div className="no-print flex items-center justify-between border-b border-zinc-100 px-5 py-3.5">
           <h2 className="text-sm font-bold text-[#141517]">Nota Penjualan</h2>
@@ -329,6 +399,40 @@ export function ReceiptModal({
           <p className="mt-3 text-center text-[11px] text-zinc-500">
             {profile.receiptNote}
           </p>
+        </div>
+
+        {/* WhatsApp Share Box */}
+        <div className="no-print space-y-2 border-t border-zinc-100 bg-zinc-50/70 px-5 py-3">
+          <label className="block text-[11px] font-semibold text-zinc-600">
+            Kirim Nota via WhatsApp (nomor opsional)
+          </label>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="tel"
+              value={waPhone}
+              onChange={(e) => setWaPhone(e.target.value)}
+              placeholder="0812xxxx (kosong = pilih kontak)"
+              className="min-w-0 flex-1 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs text-[#141517] outline-none focus:border-ember"
+            />
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-700 whitespace-nowrap"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              Share WA
+            </a>
+            <button
+              type="button"
+              onClick={() => void handleCopyText()}
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-zinc-700 hover:bg-zinc-100"
+              aria-label="Salin teks nota"
+              title="Salin teks nota"
+            >
+              <Copy className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
 
         <div className="no-print flex items-center justify-between gap-2 border-t border-zinc-100 px-5 py-3.5">

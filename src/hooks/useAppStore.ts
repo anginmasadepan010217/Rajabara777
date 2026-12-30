@@ -422,6 +422,19 @@ export function useAppStore() {
   }, []);
 
   const resetAllData = useCallback(() => {
+    setData((prev) => ({
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      profile: prev.profile,
+      products: [],
+      sales: [],
+      purchases: [],
+      debts: [],
+      expenses: [],
+    }));
+  }, []);
+
+  const loadSampleData = useCallback(() => {
     const fresh = createSeedData();
     setData(fresh);
   }, []);
@@ -457,6 +470,7 @@ export function useAppStore() {
     deleteExpense,
     restoreData,
     resetAllData,
+    loadSampleData,
     clearTransactionsOnly,
   };
 }

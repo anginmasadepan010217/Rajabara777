@@ -17,6 +17,7 @@ interface BackupViewProps {
   onRestore: (incoming: AppData) => void;
   onOpenReset: () => void;
   onClearTransactions: () => void;
+  onLoadSample: () => void;
   onToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -26,6 +27,7 @@ export function BackupView({
   onRestore,
   onOpenReset,
   onClearTransactions,
+  onLoadSample,
   onToast,
 }: BackupViewProps) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -247,8 +249,7 @@ export function BackupView({
           <div className="flex-1">
             <h2 className="text-sm font-bold text-red-700">Zona Bahaya</h2>
             <p className="mt-0.5 text-xs text-zinc-600">
-              Kosongkan transaksi untuk memulai pembukuan periode baru, atau reset semua
-              data kembali ke data contoh awal.
+              Kosongkan transaksi untuk periode baru, hapus seluruh data hingga kosong, atau muat ulang data contoh bila diperlukan.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
@@ -257,15 +258,23 @@ export function BackupView({
                 className="inline-flex items-center gap-1.5 rounded-xl border border-red-200 px-3.5 py-2 text-xs font-semibold text-red-700 hover:bg-red-50"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Hapus Transaksi Saja (Simpan Stok)
+                Hapus Transaksi Saja
               </button>
               <button
                 type="button"
                 onClick={onOpenReset}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-red-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-red-700"
               >
+                <Trash2 className="h-3.5 w-3.5" />
+                Reset &amp; Hapus Semua Data
+              </button>
+              <button
+                type="button"
+                onClick={onLoadSample}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-700 hover:bg-zinc-50"
+              >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Reset Semua Data ke Awal
+                Muat Data Contoh
               </button>
             </div>
           </div>

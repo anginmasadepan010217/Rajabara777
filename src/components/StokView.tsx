@@ -1,14 +1,16 @@
 import {
   Box,
   Download,
+  ImagePlus,
   Minus,
   Pencil,
   Plus,
   Search,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Product, ProductCategory } from '../types';
 import { downloadFile, formatNumber, formatRupiah, toCSV } from '../utils/format';
 
@@ -65,6 +67,56 @@ export function StokView({
   const [stockFilter, setStockFilter] = useState<'all' | 'low'>('all');
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState<ProductFormState>(EMPTY_FORM);
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
+  const compressImageToDataUrl = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Format gambar tidak didukung.'));
+        img.onload = () => {
+          const maxSide = 640;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width >= height) {
+              height = Math.round((height * maxSide) / width);
+              width = maxSide;
+            } else {
+              width = Math.round((width * maxSide) / height);
+              height = maxSide;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            resolve(String(reader.result));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, width, height);
+          resolve(canvas.toDataURL('image/jpeg', 0.78));
+        };
+        img.src = String(reader.result);
+      };
+      reader.readAsDataURL(file);
+    });
+
+  const handleImageFileChange = async (file: File) => {
+    if (!file.type.startsWith('image/')) {
+      onToast('Pilih file berformat gambar (JPG, PNG, WebP).', 'error');
+      return;
+    }
+    try {
+      const dataUrl = await compressImageToDataUrl(file);
+      setForm((prev) => ({ ...prev, image: dataUrl }));
+      onToast('Gambar produk berhasil dimuat.', 'success');
+    } catch {
+      onToast('Gagal memproses gambar. Coba file lain.', 'error');
+    }
+  };
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -126,7 +178,7 @@ export function StokView({
       sellPrice: Math.max(0, Number(form.sellPrice) || 0),
       stock: Math.max(0, Math.floor(Number(form.stock) || 0)),
       minStock: Math.max(0, Math.floor(Number(form.minStock) || 0)),
-      image: form.image,
+      image: form.image?.trim() || undefined,
     });
     setModalOpen(false);
     onToast(form.id ? 'Data barang diperbarui.' : 'Barang baru ditambahkan.', 'success');
@@ -401,7 +453,78 @@ export function StokView({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-5">
+            <form onSubmit={handleSubmit} className="max-h-[82vh] space-y-4 overflow-y-auto p-5">
+              {/* Image input section */}
+              <div className="space-y-2 rounded-xl border border-zinc-200 bg-zinc-50/70 p-3">
+                <label className="block text-xs font-semibold text-zinc-700">
+                  Gambar Produk (opsional)
+                </label>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                  <div className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white">
+                    {form.image ? (
+                      <>
+                        <img
+                          src={form.image}
+                          alt="Preview gambar barang"
+                          referrerPolicy="no-referrer"
+                          className="h-full w-full object-cover"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, image: '' })}
+                          className="absolute top-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/70 text-white hover:bg-red-600"
+                          aria-label="Hapus gambar"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </>
+                    ) : (
+                      <ImagePlus className="h-6 w-6 text-zinc-400" />
+                    )}
+                  </div>
+
+                  <div className="flex-1 space-y-2">
+                    <input
+                      ref={imageInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleImageFileChange(file);
+                        e.target.value = '';
+                      }}
+                      className="hidden"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => imageInputRef.current?.click()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#141517] hover:bg-zinc-100"
+                      >
+                        <Upload className="h-3.5 w-3.5" />
+                        Upload Foto / Kamera
+                      </button>
+                      {form.image && (
+                        <button
+                          type="button"
+                          onClick={() => setForm({ ...form, image: '' })}
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-red-600 hover:bg-red-50"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                    <input
+                      type="url"
+                      value={form.image?.startsWith('data:') ? '' : form.image || ''}
+                      onChange={(e) => setForm({ ...form, image: e.target.value })}
+                      placeholder="Atau tempel URL gambar (https://...)"
+                      className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-[#141517] outline-none focus:border-ember"
+                    />
+                  </div>
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-zinc-600">
